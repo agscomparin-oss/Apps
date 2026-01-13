@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PERFIL+ | Tu Asistente de Carrera IA</title>
+    
+    <!-- 1. Cargar Tailwind CSS (Estilos) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 2. Cargar React y ReactDOM (El motor de la app) -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- 3. Cargar Babel (Para que el navegador entienda el código) -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- Estilos Personalizados para Animaciones -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,300;0,400;0,700;0,900;1,300;1,400&family=Inter:wght@300;400;500;600&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        h1, h2, h3 {
+            font-family: 'Merriweather', serif;
+        }
+
+        /* Animaciones */
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideInRight { from { transform: translateX(20px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        @keyframes slideInBottom { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        
+        .animate-in { animation-duration: 0.5s; animation-fill-mode: both; }
+        .fade-in { animation-name: fadeIn; }
+        .slide-in-from-right { animation-name: slideInRight; }
+        .slide-in-from-bottom-4 { animation-name: slideInBottom; }
+        
+        /* Scrollbar oculto */
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-gray-300 flex items-center justify-center min-h-screen">
+
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- ICONOS SVG ---
+        const IconWrapper = ({ children, size = 24, className = "" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                {children}
+            </svg>
+        );
+
+        const Upload = (props) => <IconWrapper {...props}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></IconWrapper>;
+        const Check = (props) => <IconWrapper {...props}><polyline points="20 6 9 17 4 12"/></IconWrapper>;
+        const ChevronRight = (props) => <IconWrapper {...props}><path d="m9 18 6-6-6-6"/></IconWrapper>;
+        const Zap = (props) => <IconWrapper {...props}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></IconWrapper>;
+        const Brain = (props) => <IconWrapper {...props}><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/><path d="M17.599 6.5a3 3 0 0 0 .399-1.375"/><path d="M6.003 5.125A3 3 0 0 0 6.401 6.5"/><path d="M3.477 10.896a4 4 0 0 1 .585-.396"/><path d="M19.938 10.5a4 4 0 0 1 .585.396"/><path d="M6 18a4 4 0 0 1-1.97-1.375"/><path d="M17.97 16.625A4 4 0 0 1 16 18"/></IconWrapper>;
+        const Loader2 = (props) => <IconWrapper {...props}><path d="M21 12a9 9 0 1 1-6.219-8.56"/></IconWrapper>;
+        const Sparkles = (props) => <IconWrapper {...props}><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></IconWrapper>;
+        const ArrowLeft = (props) => <IconWrapper {...props}><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></IconWrapper>;
+        const Edit3 = (props) => <IconWrapper {...props}><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></IconWrapper>;
+        const Save = (props) => <IconWrapper {...props}><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8V3"/></IconWrapper>;
+        const Copy = (props) => <IconWrapper {...props}><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></IconWrapper>;
+        const MessageCircle = (props) => <IconWrapper {...props}><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></IconWrapper>;
+        const Lightbulb = (props) => <IconWrapper {...props}><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-1 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></IconWrapper>;
+        const Briefcase = (props) => <IconWrapper {...props}><rect width="20" height="14" x="2" y="7" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></IconWrapper>;
+        const User = (props) => <IconWrapper {...props}><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></IconWrapper>;
+        const Star = (props) => <IconWrapper {...props}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></IconWrapper>;
+        const Info = (props) => <IconWrapper {...props}><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></IconWrapper>;
+
+        // --- CONSTANTES ---
+        const COLORS = {
+            primary: '#005A9C',
+            aiGradient: 'bg-gradient-to-r from-[#005A9C] to-[#4F46E5]',
+            success: '#10B981', 
+            text: '#000000',
+            white: '#FFFFFF',
+            bgGradient: 'bg-gradient-to-b from-[#FFFFFF] to-[#F2F6FA]' 
+        };
+
+        const SECTORES = [
+            "Selecciona un sector",
+            "Tecnología e IT",
+            "Marketing y Ventas",
+            "Finanzas y Banca",
+            "Salud y Medicina",
+            "Ingeniería y Construcción",
+            "Educación",
+            "Logística y Operaciones",
+            "Recursos Humanos"
+        ];
+
+        // --- LÓGICA DE NEGOCIO REAL (Basada en Inputs) ---
+        const generateLetterContent = (data) => {
+            const { jobTitle, sector, jobDescription, candidateName, keySkills, keyAchievement } = data;
+
+            // Datos reales del usuario o placeholders amigables si lo dejan vacío
+            const name = candidateName || "[Tu Nombre]";
+            const skills = keySkills || "mis competencias clave y adaptabilidad";
+            const achievement = keyAchievement || "he superado consistentemente los objetivos establecidos";
+            
+            const customizationNote = jobDescription 
+                ? `He analizado detenidamente los requisitos para el puesto de ${jobTitle} y encuentro una alineación directa entre mi perfil y los desafíos que plantean.` 
+                : `Tras analizar los requisitos habituales para un rol de ${jobTitle} en el sector ${sector}, estoy convencido de que mi perfil se alinea con las necesidades de su organización.`;
+
+            return `Estimado/a Responsable de Selección,
+
+Le escribo con gran entusiasmo para presentar mi candidatura a la posición de ${jobTitle}. ${customizationNote}
+
+A lo largo de mi trayectoria profesional, he consolidado una sólida experiencia y un enfoque orientado a resultados. Lo que me distingue es mi capacidad para generar un impacto tangible. Concretamente, en mi experiencia reciente, *${achievement}*.
+
+Poseo una capacidad demostrada para aportar valor mediante:
+- *${skills}*.
+- La *gestión estratégica* de recursos para maximizar la eficiencia.
+- Un compromiso firme con la *mejora continua* y la innovación.
+
+Adjunto mi CV, donde detallo mi formación y una trayectoria marcada por logros cuantificables. Estoy muy interesado en la oportunidad de conversar con usted en una entrevista para profundizar en cómo mi experiencia puede aportar *valor inmediato* a su equipo.
+
+Agradezco de antemano su tiempo y consideración.
+
+Atentamente,
+
+${name}
+[Su Teléfono]
+[Su Email]`;
+        };
+
+        // --- COMPONENTES UI ---
+
+        const Button = ({ children, onClick, variant = 'primary', className = '', icon: Icon, disabled }) => {
+            const baseStyle = "w-full py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition-all duration-300 text-sm tracking-wide active:scale-95 select-none relative overflow-hidden";
+            
+            const variants = {
+                primary: `${COLORS.aiGradient} text-white shadow-lg shadow-indigo-500/20 hover:shadow-indigo-500/30 border-none`,
+                outline: `border border-[#005A9C] text-[#005A9C] bg-white hover:bg-gray-50`,
+                ghost: `text-black hover:bg-gray-100`,
+                success: `bg-[#10B981] text-white shadow-lg shadow-green-900/10`
+            };
+
+            const finalVariant = disabled ? 'bg-gray-200 text-gray-400 cursor-not-allowed active:scale-100 shadow-none' : variants[variant];
+
+            return (
+                <button onClick={onClick} disabled={disabled} className={`${baseStyle} ${finalVariant} ${className}`}>
+                    {!disabled && variant === 'primary' && (
+                        <div className="absolute inset-0 bg-white/10 opacity-0 hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
+                    )}
+                    {Icon && <Icon size={18} />}
+                    <span className="relative z-10">{children}</span>
+                </button>
+            );
+        };
+
+        const Card = ({ children, className = '' }) => (
+            <div className={`bg-white p-5 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-gray-100 ${className} animate-in fade-in slide-in-from-bottom-4`}> 
+                {children}
+            </div>
+        );
+
+        const SmartLoader = ({ steps }) => {
+            const [currentStep, setCurrentStep] = useState(0);
+
+            useEffect(() => {
+                if (currentStep < steps.length - 1) {
+                    const timer = setTimeout(() => setCurrentStep(prev => prev + 1), 800);
+                    return () => clearTimeout(timer);
+                }
+            }, [currentStep, steps.length]);
+
+            return (
+                <div className={`flex flex-col items-center justify-center h-full space-y-8 animate-in fade-in ${COLORS.bgGradient}`}>
+                    <div className="relative">
+                        <div className="absolute inset-0 border-4 border-indigo-100 rounded-full animate-ping opacity-20"></div>
+                        <div className="w-20 h-20 border-4 border-indigo-50 border-t-[#4F46E5] rounded-full animate-spin shadow-lg shadow-indigo-100"></div>
+                        <div className="absolute inset-0 flex items-center justify-center">
+                            <Brain size={24} className="text-[#4F46E5] animate-pulse" />
+                        </div>
+                    </div>
+                    <div className="space-y-2 text-center max-w-[80%]">
+                        <p className="text-[#005A9C] text-sm font-medium tracking-wide animate-in slide-in-from-bottom-2 fade-in">
+                            {steps[currentStep]}
+                        </p>
+                        <div className="flex justify-center gap-1.5 mt-2">
+                            {steps.map((_, idx) => (
+                                <div key={idx} className={`h-1.5 rounded-full transition-all duration-500 ${idx === currentStep ? 'w-6 bg-[#4F46E5]' : idx < currentStep ? 'w-1.5 bg-indigo-200' : 'w-1.5 bg-gray-100'}`} />
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const ScreenHome = ({ onGenerate, initialData }) => {
+            const [formData, setFormData] = useState(initialData);
+            const [isDragging, setIsDragging] = useState(false);
+            const [validationError, setValidationError] = useState(false);
+            const [isAnalyzing, setIsAnalyzing] = useState(false);
+            const [analysisFeedback, setAnalysisFeedback] = useState(null);
+
+            const handleChange = (field, value) => {
+                setFormData(prev => ({ ...prev, [field]: value }));
+            };
+
+            const handleFileChange = (e) => {
+                const file = e.target.files[0];
+                if (file) handleChange('fileName', file.name);
+            };
+
+            const handleGenerate = () => {
+                // Solo validamos lo esencial: Puesto y Sector
+                if (formData.jobTitle && formData.sector && formData.sector !== "Selecciona un sector") {
+                    setIsAnalyzing(true);
+                    setAnalysisFeedback("Conectando con motor de análisis...");
+                    
+                    setTimeout(() => {
+                        setAnalysisFeedback("Integrando tus logros y habilidades...");
+                        setTimeout(() => {
+                            setAnalysisFeedback("Perfilando tono persuasivo...");
+                            setTimeout(() => {
+                                setIsAnalyzing(false);
+                                onGenerate(formData);
+                            }, 800);
+                        }, 1000);
+                    }, 1000);
+
+                } else {
+                    setValidationError(true);
+                    setTimeout(() => setValidationError(false), 500);
+                }
+            };
+
+            return (
+                <div className={`flex flex-col h-full ${COLORS.bgGradient}`}>
+                    {/* Header Fixed */}
+                    <header className="pt-6 pb-2 text-center flex-shrink-0 px-6">
+                        <h1 className="text-4xl text-[#005A9C] tracking-widest mb-3 drop-shadow-sm">PERFIL+</h1>
+                        <p className="text-gray-600 font-normal text-sm tracking-wide">Tu asistente de carrera con IA</p>
+                    </header>
+
+                    {/* Scrollable Content Area */}
+                    <div className="flex-1 overflow-y-auto px-6 py-4 space-y-6 hide-scrollbar">
+                        {/* 1. SECCIÓN CV */}
+                        <div 
+                            className={`border-2 border-dashed rounded-2xl p-6 text-center transition-all duration-300 cursor-pointer group relative overflow-hidden
+                                ${formData.fileName ? 'border-emerald-500 bg-emerald-50/50' : isDragging ? 'border-[#4F46E5] bg-indigo-50' : 'border-gray-300 hover:border-[#4F46E5] hover:bg-white bg-white/50'}`}
+                            onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+                            onDragLeave={() => setIsDragging(false)}
+                            onDrop={(e) => {
+                                e.preventDefault();
+                                setIsDragging(false);
+                                if(e.dataTransfer.files[0]) handleChange('fileName', e.dataTransfer.files[0].name);
+                            }}
+                            onClick={() => document.getElementById('file-upload').click()}
+                        >
+                            <input type="file" id="file-upload" className="hidden" onChange={handleFileChange} accept=".pdf,.doc,.docx" />
+                            <div className="flex flex-col items-center gap-3 relative z-10">
+                                <div className={`p-4 rounded-full transition-all duration-300 group-hover:scale-110 shadow-sm ${formData.fileName ? 'bg-emerald-100 text-emerald-600' : 'bg-indigo-50 text-[#4F46E5]'}`}>
+                                    {formData.fileName ? <Check size={28} /> : <Brain size={28} />}
+                                </div>
+                                <div className="space-y-1">
+                                    <p className={`font-medium text-sm transition-colors ${formData.fileName ? 'text-emerald-700' : 'text-[#4F46E5]'}`}>
+                                        {formData.fileName ? `CV "${formData.fileName}" cargado` : "Subir CV (Referencia)"}
+                                    </p>
+                                    {!formData.fileName && <p className="text-xs text-gray-500 font-normal">PDF, DOCX (Max 5MB)</p>}
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* 2. DATOS DEL PUESTO */}
+                        <div className="space-y-4">
+                            <h3 className="text-xs font-bold text-gray-400 uppercase tracking-widest border-b pb-1">Datos del Puesto</h3>
+                            <div className={`transition-transform duration-200 ${validationError && !formData.jobTitle ? 'translate-x-[-4px]' : ''}`}>
+                                <input
+                                    type="text"
+                                    placeholder="Puesto Objetivo (Ej: Director de Marketing) *"
+                                    className={`w-full p-4 bg-white border rounded-xl text-black text-sm font-normal placeholder:text-gray-400 transition-all shadow-sm focus:shadow-md outline-none
+                                        ${validationError && !formData.jobTitle ? 'border-red-300 ring-2 ring-red-50' : 'border-gray-200 focus:border-[#4F46E5]'}`}
+                                    value={formData.jobTitle}
+                                    onChange={(e) => handleChange('jobTitle', e.target.value)}
+                                />
+                            </div>
+
+                            <div className={`transition-transform duration-200 ${validationError && (!formData.sector || formData.sector === "Selecciona un sector") ? 'translate-x-[4px]' : ''}`}>
+                                <div className="relative">
+                                    <select
+                                        className={`w-full p-4 bg-white border rounded-xl text-black text-sm font-normal appearance-none cursor-pointer transition-all shadow-sm focus:shadow-md outline-none
+                                            ${validationError && (!formData.sector || formData.sector === "Selecciona un sector") ? 'border-red-300 ring-2 ring-red-50' : 'border-gray-200 focus:border-[#4F46E5]'}`}
+                                        value={formData.sector}
+                                        onChange={(e) => handleChange('sector', e.target.value)}
+                                    >
+                                        {SECTORES.map((s) => <option key={s} value={s}>{s}</option>)}
+                                    </select>
+                                    <div className="absolute right-4 top-4 pointer-events-none text-gray-400">
+                                        <ChevronRight size={18} className="rotate-90" />
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* 3. DATOS REALES (Personalización Opcional) */}
+                            <div className="flex items-center justify-between border-b pb-1 pt-2">
+                                <h3 className="text-xs font-bold text-gray-400 uppercase tracking-widest">Personalizar (Opcional)</h3>
+                                <div className="group relative">
+                                    <Info size={14} className="text-gray-400 cursor-help" />
+                                    <div className="absolute right-0 bottom-6 w-48 bg-gray-800 text-white text-[10px] p-2 rounded shadow-lg hidden group-hover:block z-50">
+                                        Como esta demo no lee tu archivo por privacidad, completa esto si quieres datos reales en la carta.
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div className="relative">
+                                <div className="absolute top-4 left-4 text-gray-400"><User size={18} /></div>
+                                <input
+                                    type="text"
+                                    placeholder="Tu Nombre (Opcional)"
+                                    className="w-full p-4 pl-12 bg-white border border-gray-200 rounded-xl text-black text-sm font-normal placeholder:text-gray-400 transition-all shadow-sm focus:shadow-md outline-none focus:border-[#4F46E5]"
+                                    value={formData.candidateName}
+                                    onChange={(e) => handleChange('candidateName', e.target.value)}
+                                />
+                            </div>
+
+                            <div className="relative">
+                                <div className="absolute top-4 left-4 text-gray-400"><Star size={18} /></div>
+                                <input
+                                    type="text"
+                                    placeholder="Habilidad Clave (Opcional)"
+                                    className="w-full p-4 pl-12 bg-white border border-gray-200 rounded-xl text-black text-sm font-normal placeholder:text-gray-400 transition-all shadow-sm focus:shadow-md outline-none focus:border-[#4F46E5]"
+                                    value={formData.keySkills}
+                                    onChange={(e) => handleChange('keySkills', e.target.value)}
+                                />
+                            </div>
+
+                            <div className="relative">
+                                <div className="absolute top-4 left-4 text-gray-400"><Zap size={18} /></div>
+                                <textarea
+                                    placeholder="Logro Principal (Opcional)"
+                                    className="w-full p-4 pl-12 bg-white border border-gray-200 rounded-xl text-black text-sm font-normal placeholder:text-gray-400 transition-all shadow-sm focus:shadow-md outline-none resize-none h-20 focus:border-[#4F46E5]"
+                                    value={formData.keyAchievement}
+                                    onChange={(e) => handleChange('keyAchievement', e.target.value)}
+                                />
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Footer Fixed Button */}
+                    <div className="p-6 pt-2 bg-white/80 backdrop-blur-sm border-t border-gray-100 flex-shrink-0 relative z-20">
+                        {isAnalyzing && (
+                            <div className="absolute -top-14 left-6 right-6 bg-indigo-50 text-[#4F46E5] p-3 rounded-xl text-xs flex items-center justify-center gap-2 animate-in fade-in slide-in-from-bottom-2 border border-indigo-100 shadow-sm z-10">
+                                <Loader2 size={14} className="animate-spin" />
+                                <p className="font-medium">{analysisFeedback}</p>
+                            </div>
+                        )}
+                        <Button onClick={handleGenerate} icon={Sparkles} className="h-14 text-base font-medium" disabled={isAnalyzing}>
+                            {isAnalyzing ? 'Procesando...' : 'Generar Carta Personalizada'}
+                        </Button>
+                    </div>
+                </div>
+            );
+        };
+
+        const ScreenResult = ({ content, onUpdateContent, onBack, onGoToAdvice, loading }) => {
+            const [copied, setCopied] = useState(false);
+            const [isEditing, setIsEditing] = useState(false);
+            const [internalLoading, setInternalLoading] = useState(true);
+            const [displayedContent, setDisplayedContent] = useState('');
+            const [isTyping, setIsTyping] = useState(false);
+
+            useEffect(() => {
+                if (loading) {
+                    setInternalLoading(true);
+                    setDisplayedContent('');
+                    setIsTyping(false);
+                } else {
+                    setInternalLoading(false);
+                    setIsTyping(true);
+                }
+            }, [loading]);
+
+            useEffect(() => {
+                if (isTyping && content) {
+                    if (displayedContent.length >= content.length) {
+                        setIsTyping(false);
+                        return;
+                    }
+                    const timeout = setTimeout(() => {
+                        setDisplayedContent(content.slice(0, displayedContent.length + 4));
+                    }, 10);
+                    return () => clearTimeout(timeout);
+                }
+            }, [isTyping, displayedContent, content]);
+
+            const handleCopy = (e) => {
+                if(e) e.preventDefault();
+                const textToCopy = isEditing ? content : displayedContent;
+                const plainText = textToCopy.replace(/\*/g, '');
+                const htmlContent = textToCopy.replace(/\n/g, '<br>').replace(/\*(.*?)\*/g, '<i>$1</i>');
+                const fullHtml = `<div style="font-family: Arial, sans-serif; font-size: 11pt; color: #000000;">${htmlContent}</div>`;
+
+                const copyListener = (event) => {
+                    event.preventDefault();
+                    if (event.clipboardData) {
+                        event.clipboardData.setData('text/html', fullHtml);
+                        event.clipboardData.setData('text/plain', plainText);
+                    }
+                };
+                document.addEventListener('copy', copyListener);
+                try {
+                    const successful = document.execCommand('copy');
+                    if (successful) {
+                        setCopied(true);
+                        setTimeout(() => setCopied(false), 2000);
+                    }
+                } catch (err) { console.error(err); } 
+                finally { document.removeEventListener('copy', copyListener); }
+            };
+
+            const renderFormattedText = (text) => {
+                const parts = text.split('*');
+                return parts.map((part, index) => {
+                    if (index % 2 === 1) return <span key={index} className="italic text-[#4F46E5] font-medium transition-colors duration-500">{part}</span>;
+                    return part;
+                });
+            };
+
+            if (internalLoading) {
+                return (
+                    <SmartLoader steps={["Analizando tus logros...", "Estructurando argumentos...", "Aplicando 'Power Priming'...", "Finalizando redacción..."]} />
+                );
+            }
+
+            return (
+                <div className={`flex flex-col h-full max-w-md mx-auto p-5 space-y-4 animate-in slide-in-from-right ${COLORS.bgGradient}`}>
+                    <header className="flex items-center justify-between pb-2 pt-2">
+                        <button onClick={onBack} className="p-2 -ml-2 rounded-full hover:bg-white/50 text-gray-600 hover:text-[#4F46E5] transition-colors"><ArrowLeft size={22} /></button>
+                        <div className="flex flex-col items-center">
+                            <span className="text-[#005A9C] text-sm tracking-wide font-medium uppercase">{isEditing ? 'Editar Contenido' : 'Carta Optimizada'}</span>
+                            {isTyping && <span className="text-[10px] text-gray-400 animate-pulse font-normal">Escribiendo...</span>}
+                        </div>
+                        <button onClick={() => { setIsEditing(!isEditing); if (!isEditing && isTyping) { setDisplayedContent(content); setIsTyping(false); } }} className={`p-2 -mr-2 rounded-full transition-colors ${isEditing ? 'text-emerald-600 hover:bg-emerald-50' : 'text-gray-500 hover:text-[#4F46E5] hover:bg-indigo-50'}`} title={isEditing ? "Guardar cambios" : "Editar texto"}>
+                            {isEditing ? <Save size={22} /> : <Edit3 size={22} />}
+                        </button>
+                    </header>
+
+                    <div className={`flex-1 relative bg-white border rounded-2xl shadow-[0_4px_20px_rgb(0,0,0,0.03)] overflow-hidden transition-all duration-300 ${isEditing ? 'border-[#4F46E5] ring-4 ring-indigo-50/50' : 'border-gray-200'}`}>
+                        {isEditing ? (
+                            <textarea value={content} onChange={(e) => onUpdateContent(e.target.value)} className="w-full h-full p-5 text-sm leading-relaxed text-black font-mono bg-gray-50 resize-none focus:outline-none" placeholder="Escribe tu carta aquí. Usa *asteriscos* para cursiva." autoFocus />
+                        ) : (
+                            <div className="w-full h-full p-5 text-sm leading-relaxed text-black font-normal overflow-y-auto whitespace-pre-wrap hide-scrollbar">
+                                {renderFormattedText(displayedContent)}
+                                {isTyping && <span className="inline-block w-1.5 h-4 bg-[#4F46E5] ml-0.5 animate-pulse align-middle"></span>}
+                            </div>
+                        )}
+                        {!isEditing && (
+                            <button onClick={handleCopy} className="absolute top-4 right-4 p-2.5 bg-white rounded-xl shadow-lg shadow-gray-200/50 border border-gray-100 text-[#4F46E5] hover:bg-indigo-50 hover:scale-105 active:scale-95 transition-all z-10" title="Copiar texto con formato">
+                                {copied ? <Check size={20} /> : <Copy size={20} />}
+                            </button>
+                        )}
+                    </div>
+                    {copied && <div className="absolute bottom-36 left-1/2 transform -translate-x-1/2 bg-gray-900/90 backdrop-blur-sm text-white text-xs py-2.5 px-5 rounded-full shadow-xl fade-in z-20 flex items-center gap-2"><Check size={14} /> Texto copiado con formato</div>}
+                    <div className="space-y-3 pt-2">
+                        <a href="https://wa.link/wmxgpg" target="_blank" rel="noopener noreferrer" className="block w-full"><Button icon={MessageCircle} variant="success" className="h-12 shadow-green-200">Enviar por WhatsApp</Button></a>
+                        <Button variant="outline" onClick={onGoToAdvice} icon={Lightbulb} className="h-12 border-gray-200 text-gray-600 hover:border-[#4F46E5] hover:text-[#4F46E5]">Ver Consejos de Experto</Button>
+                    </div>
+                </div>
+            );
+        };
+
+        const ScreenAdvice = ({ onBack }) => {
+            return (
+                <div className={`flex flex-col h-full max-w-md mx-auto p-5 space-y-6 animate-in slide-in-from-right ${COLORS.bgGradient} overflow-y-auto hide-scrollbar`}>
+                    <header className="flex items-center gap-4 pb-2 sticky top-0 bg-white/80 backdrop-blur-md z-10 py-3 -mx-5 px-5 border-b border-gray-100">
+                        <button onClick={onBack} className="text-gray-500 hover:text-[#005A9C] transition-colors"><ArrowLeft size={22} /></button>
+                        <h2 className="text-lg text-[#005A9C] font-normal tracking-wide">Claves Estratégicas</h2>
+                    </header>
+                    <div className="space-y-5 pb-6">
+                        <Card className="border-l-[6px] border-l-[#005A9C] delay-100">
+                            <div className="flex items-start gap-3 mb-2"><div className="p-2.5 bg-blue-50 rounded-xl text-[#005A9C]"><Brain size={22} /></div><h3 className="text-base text-black pt-1 font-medium">Habilidades vs Experiencia</h3></div>
+                            <p className="text-sm text-gray-700 font-normal leading-relaxed pl-1">El reclutamiento basado en habilidades es <span className="text-[#005A9C]">5 veces más predictivo</span> del éxito que la formación académica.</p>
+                        </Card>
+                        <Card className="delay-200">
+                            <div className="flex items-start gap-3 mb-4"><div className="p-2.5 bg-blue-50 rounded-xl text-[#005A9C]"><Briefcase size={22} /></div><h3 className="text-base text-black pt-1 font-medium">Verbos de Poder</h3></div>
+                            <div className="overflow-hidden rounded-xl border border-gray-100 bg-gray-50/50">
+                                <table className="w-full text-xs text-left">
+                                    <thead className="bg-gray-100 text-gray-500 uppercase tracking-wider"><tr><th className="p-3 font-medium">Verbo</th><th className="p-3 font-medium">Impacto Psicológico</th></tr></thead>
+                                    <tbody className="divide-y divide-gray-100 text-gray-700">
+                                        <tr><td className="p-3 text-[#005A9C] font-medium bg-white">Lideró</td><td className="p-3 bg-white">Autoridad y eficiencia</td></tr>
+                                        <tr><td className="p-3 text-[#005A9C] font-medium bg-white">Generó</td><td className="p-3 bg-white">Resultados y rentabilidad</td></tr>
+                                        <tr><td className="p-3 text-[#005A9C] font-medium bg-white">Automatizó</td><td className="p-3 bg-white">Innovación tecnológica</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </Card>
+                        <Card className="bg-gradient-to-br from-[#005A9C] to-[#003d6b] text-white border-none shadow-blue-900/20 delay-300">
+                            <div className="flex items-start gap-3 mb-3"><div className="p-2.5 bg-white/10 backdrop-blur-sm rounded-xl text-white"><Zap size={22} /></div><h3 className="text-base pt-1 font-medium text-white">Power Priming</h3></div>
+                            <p className="text-sm text-blue-50 font-normal leading-relaxed opacity-90">Antes de enviar, recuerda un momento de éxito personal. Este ejercicio mental ("primado de poder") proyecta subconscientemente mayor seguridad en tu texto.</p>
+                        </Card>
+                    </div>
+                </div>
+            );
+        };
+
+        const App = () => {
+            const [screen, setScreen] = useState('home'); 
+            const [formData, setFormData] = useState({ jobTitle: '', sector: '', fileName: '', jobDescription: '', candidateName: '', keySkills: '', keyAchievement: '' }); 
+            const [letterContent, setLetterContent] = useState('');
+            const [isGenerating, setIsGenerating] = useState(false);
+
+            const handleGenerate = (data) => {
+                setFormData(data);
+                const newContent = generateLetterContent(data);
+                setLetterContent(newContent);
+                setIsGenerating(true); 
+            };
+
+            useEffect(() => {
+                if (isGenerating && screen === 'result') {
+                    const timer = setTimeout(() => setIsGenerating(false), 3200); 
+                    return () => clearTimeout(timer);
+                }
+            }, [isGenerating, screen]);
+
+            return (
+                <div className="w-full h-screen sm:h-[844px] sm:w-[390px] bg-white sm:rounded-[3rem] sm:border-[8px] sm:border-[#1F2937] overflow-hidden shadow-2xl relative ring-8 ring-gray-900/5">
+                    <div className="hidden sm:block absolute top-0 left-1/2 transform -translate-x-1/2 w-40 h-7 bg-[#1F2937] rounded-b-2xl z-50 flex justify-center items-center">
+                        <div className="w-16 h-1 bg-gray-800 rounded-full opacity-50"></div>
+                    </div>
+                    <div className="h-full w-full pt-safe-top pb-safe-bottom overflow-hidden bg-white">
+                        {screen === 'home' && <ScreenHome onGenerate={(data) => { handleGenerate(data); setScreen('result'); }} initialData={formData} />}
+                        {screen === 'result' && <ScreenResult content={letterContent} onUpdateContent={setLetterContent} onBack={() => setScreen('home')} onGoToAdvice={() => setScreen('advice')} loading={isGenerating} />}
+                        {screen === 'advice' && <ScreenAdvice onBack={() => setScreen('result')} />}
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
